@@ -134,6 +134,9 @@ public class MemshellService {
 
         // 注入内存马
         ResponseOBJ responseOBJ = HttpRequest.httpRequest(targetOBJ, formBody, headers, targetOBJ.getRequestType());
+        if (responseOBJ == null) {
+            return new InjectResult(false, "内存马注入失败：请求无响应，请检查网络、目标地址或代理配置", "", memshellType, path, password, headerName, headerValue, remark);
+        }
         String responseStr = Tools.bytesToString(responseOBJ.getResponse());
 
         // 解析 Suo5 的认证信息（响应中会返回设置的值）

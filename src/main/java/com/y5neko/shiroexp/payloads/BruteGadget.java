@@ -33,6 +33,20 @@ public class BruteGadget {
     }
 
     /**
+     * 安全解码 Base64 字符串，非法内容返回空字符串
+     */
+    private static String decodeBase64Safe(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        try {
+            return Tools.bytesToString(Base64.getDecoder().decode(value.trim()));
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
+    }
+
+    /**
      * 进度回调接口
      */
     public interface ProgressCallback {
@@ -89,9 +103,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());    // 原始response
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));   //提取result的base64
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {
@@ -136,9 +153,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());    // 原始response
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));   //提取result的base64
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {
@@ -241,9 +261,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {
@@ -296,9 +319,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {
@@ -430,9 +456,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {
@@ -485,9 +514,12 @@ public class BruteGadget {
 
                         // 校验响应中是否存在
                         ResponseOBJ responseOBJ = HttpRequest.httpRequest(url, httpRequestBody, headers, url.getRequestType());
+                        if (responseOBJ == null || responseOBJ.getResponse() == null) {
+                            throw new RuntimeException("请求无响应");
+                        }
                         String result1 = Tools.bytesToString(responseOBJ.getResponse());
                         String result = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
-                        result = Tools.bytesToString(Base64.getDecoder().decode(result));
+                        result = decodeBase64Safe(result);
 
                         if (echo.equals("AllEcho")) {
                             if (result1.contains("$$$")) {

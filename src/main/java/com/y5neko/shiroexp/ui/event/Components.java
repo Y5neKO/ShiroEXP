@@ -17,7 +17,7 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.image.BufferedImage;
 
-import static com.y5neko.shiroexp.config.GlobalVariable.icon;
+import com.y5neko.shiroexp.config.GlobalVariable;
 
 public class Components {
     /**
@@ -46,7 +46,7 @@ public class Components {
         // 隐藏JavaFX Stage
         primaryStage.hide();
 
-        BufferedImage bufferedImage = SwingFXUtils.fromFXImage(icon, null);
+        BufferedImage bufferedImage = SwingFXUtils.fromFXImage(GlobalVariable.getIcon(), null);
 
         TrayIcon trayIcon = getTrayIcon(primaryStage, bufferedImage);
         trayIcon.setImageAutoSize(true);

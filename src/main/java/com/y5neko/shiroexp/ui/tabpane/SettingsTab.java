@@ -39,34 +39,54 @@ public class SettingsTab {
         defaultProxyBox.setSpacing(10);
 
         Label defaultProxyLabel = new Label("默认代理: ");
+        ComboBox<String> proxyTypeComboBox = new ComboBox<>();
+        proxyTypeComboBox.getItems().addAll("HTTP", "SOCKS5");
+        proxyTypeComboBox.setValue("HTTP");
+        proxyTypeComboBox.setPrefWidth(90);
         TextField defaultProxyTextField = new TextField();
         defaultProxyTextField.setPromptText("127.0.0.1:8080");
-        defaultProxyTextField.setPrefWidth(200);
+        defaultProxyTextField.setPrefWidth(180);
 
         // 加载当前全局代理
         String currentProxy = GlobalVariable.getGlobalProxy();
         if (currentProxy != null && !currentProxy.isEmpty()) {
-            defaultProxyTextField.setText(currentProxy);
+            String lowerProxy = currentProxy.toLowerCase();
+            if (lowerProxy.startsWith("socks5://") || lowerProxy.startsWith("socks://")) {
+                proxyTypeComboBox.setValue("SOCKS5");
+                defaultProxyTextField.setText(currentProxy.substring(currentProxy.indexOf("://") + 3));
+            } else if (lowerProxy.startsWith("http://")) {
+                proxyTypeComboBox.setValue("HTTP");
+                defaultProxyTextField.setText(currentProxy.substring("http://".length()));
+            } else {
+                defaultProxyTextField.setText(currentProxy);
+            }
         }
 
         Button saveProxyButton = new Button("保存");
         saveProxyButton.setOnAction(event -> {
-            String proxy = defaultProxyTextField.getText().trim();
-            if (proxy.isEmpty()) {
+            String hostPort = defaultProxyTextField.getText().trim();
+            if (hostPort.isEmpty()) {
                 GlobalVariable.clearGlobalProxy();
                 showAlert(Alert.AlertType.INFORMATION, "已清除", "全局代理已清除");
             } else {
-                // 验证格式
-                if (!proxy.matches("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}:\\d{1,5}$")) {
+                if (!hostPort.matches("^[^\\s:]+:\\d{1,5}$")) {
                     showAlert(Alert.AlertType.ERROR, "格式错误", "代理格式应为：ip:port\n例如：127.0.0.1:8080");
                     return;
                 }
+                String proxyType = proxyTypeComboBox.getValue();
+                String proxy = "SOCKS5".equals(proxyType) ? "socks5://" + hostPort : hostPort;
+                try {
+                    com.y5neko.shiroexp.util.ProxyUtil.parse(proxy);
+                } catch (IllegalArgumentException e) {
+                    showAlert(Alert.AlertType.ERROR, "格式错误", e.getMessage());
+                    return;
+                }
                 GlobalVariable.setGlobalProxy(proxy);
-                showAlert(Alert.AlertType.INFORMATION, "保存成功", "全局代理已设置：\n" + proxy + "\n\n所有请求将自动使用此代理");
+                showAlert(Alert.AlertType.INFORMATION, "保存成功", "全局代理已设置：\n" + proxyType + " " + hostPort + "\n\n所有请求将自动使用此代理");
             }
         });
 
-        defaultProxyBox.getChildren().addAll(defaultProxyLabel, defaultProxyTextField, saveProxyButton);
+        defaultProxyBox.getChildren().addAll(defaultProxyLabel, proxyTypeComboBox, defaultProxyTextField, saveProxyButton);
 
         // DNSLog 域名设置
         HBox dnslogBox = new HBox();

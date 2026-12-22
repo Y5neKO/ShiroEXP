@@ -17,6 +17,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.y5neko.shiroexp.config.GlobalVariable;
+import com.y5neko.shiroexp.util.ProxyUtil;
 
 /**
  * FindClassByBomb 类探测 Tab
@@ -358,11 +360,17 @@ public class FindClassByBombTab {
     private ResponseOBJ sendRequest(TargetOBJ targetOBJ, String payload) throws Exception {
         // 为 FindClassByBomb 设置 60 秒超时时间
         // 因为反序列化深层嵌套的 HashSet 可能需要很长时间（特别是类存在时）
-        okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
+        okhttp3.OkHttpClient.Builder clientBuilder = new okhttp3.OkHttpClient.Builder()
                 .connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                .build();
+                .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS);
+
+        // 应用全局代理（与 HttpRequest 保持一致）
+        java.net.Proxy proxy = ProxyUtil.parse(GlobalVariable.getGlobalProxy());
+        if (proxy != null) {
+            clientBuilder.proxy(proxy);
+        }
+        okhttp3.OkHttpClient client = clientBuilder.build();
 
         Map<String, String> headers = new HashMap<>();
         // 构建 Cookie：包含 RememberMe 和额外的 Cookie
@@ -430,7 +438,13 @@ public class FindClassByBombTab {
      * @param responseTime 响应时间（毫秒）
      */
     private void analyzeResponse(ResponseOBJ response, String cryptType, long responseTime) {
-        String responseBody = new String(response.getResponse());
+        if (response == null) {
+            Platform.runLater(() -> {
+                appendLogWithScroll(logTextArea, "[EROR][" + cryptType + "] 请求失败，未收到响应\n");
+                appendLogWithScroll(logTextArea, "[INFO][" + cryptType + "] 响应时间: " + responseTime + " ms\n");
+            });
+            return;
+        }
         int statusCode = response.getStatusCode();
 
         Platform.runLater(() -> {

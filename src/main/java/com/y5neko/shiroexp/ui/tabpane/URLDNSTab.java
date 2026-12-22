@@ -6,6 +6,7 @@ import com.y5neko.shiroexp.gadget.FindClassByURLDNS;
 import com.y5neko.shiroexp.misc.DnslogConfig;
 import com.y5neko.shiroexp.misc.Log;
 import com.y5neko.shiroexp.misc.Tools;
+import com.y5neko.shiroexp.object.ResponseOBJ;
 import com.y5neko.shiroexp.object.TargetOBJ;
 import com.y5neko.shiroexp.request.HttpRequest;
 import com.y5neko.shiroexp.ui.dialog.DNSLogQuickCheckDialog;
@@ -23,6 +24,7 @@ import okhttp3.FormBody;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * URLDNS 类探测 Tab
@@ -294,6 +296,10 @@ public class URLDNSTab {
                             // 尝试从全局变量获取
                             dnslogDomain = GlobalVariable.getDnslogDomain();
                         }
+                        // 兜底读取配置文件中的域名
+                        if (dnslogDomain == null || dnslogDomain.isEmpty()) {
+                            dnslogDomain = com.y5neko.shiroexp.misc.ConfigManager.getDnslogDomain();
+                        }
 
                         final String[] dnslogInfoHolder = new String[3]; // [domain, key, token]
                         if (dnslogDomain == null || dnslogDomain.isEmpty()) {
@@ -343,8 +349,12 @@ public class URLDNSTab {
 
                         // 遍历探测每个类
                         final String finalDnslogDomain = dnslogDomain;
+                        // 在后台线程获取一次 DNSLog 记录，避免后续批量探测逐条请求
+                        final AtomicReference<String> dnslogRecordCache = new AtomicReference<>();
+                        final String[] finalDnslogInfo = dnslogInfoHolder;
                         for (String clazz : classesToDetect) {
-                            Platform.runLater(() -> appendLogWithScroll(logTextArea, "[INFO]正在探测类: " + clazz + "\n"));
+                            final String currentClazz = clazz;
+                            Platform.runLater(() -> appendLogWithScroll(logTextArea, "[INFO]正在探测类: " + currentClazz + "\n"));
 
                             try {
                                 // 生成随机标识符
@@ -390,7 +400,10 @@ public class URLDNSTab {
                                     headers_cbc.put("Cookie", cookieValue_cbc);
                                     // 清空 targetOBJ 的 headers，避免 Cookie 重复合并
                                     targetOBJ.resetHeaders();
-                                    HttpRequest.httpRequest(targetOBJ, requestPayload, headers_cbc, targetOBJ.getRequestType());
+                                    ResponseOBJ responseCbc = HttpRequest.httpRequest(targetOBJ, requestPayload, headers_cbc, targetOBJ.getRequestType());
+                                    if (responseCbc == null) {
+                                        Platform.runLater(() -> appendLogWithScroll(logTextArea, "[EROR]请求失败: " + currentClazz + "\n"));
+                                    }
                                 }
 
                                 // 发送 GCM 模式 payload
@@ -404,7 +417,10 @@ public class URLDNSTab {
                                     headers_gcm.put("Cookie", cookieValue_gcm);
                                     // 清空 targetOBJ 的 headers，避免 Cookie 重复合并
                                     targetOBJ.resetHeaders();
-                                    HttpRequest.httpRequest(targetOBJ, requestPayload, headers_gcm, targetOBJ.getRequestType());
+                                    ResponseOBJ responseGcm = HttpRequest.httpRequest(targetOBJ, requestPayload, headers_gcm, targetOBJ.getRequestType());
+                                    if (responseGcm == null) {
+                                        Platform.runLater(() -> appendLogWithScroll(logTextArea, "[EROR]请求失败: " + currentClazz + "\n"));
+                                    }
                                 }
 
                                 Platform.runLater(() -> {
@@ -416,12 +432,32 @@ public class URLDNSTab {
                                     Platform.runLater(() -> appendLogWithScroll(logTextArea, "[INFO]等待 5 秒后查询 DNS 记录...\n"));
                                     Thread.sleep(5000);
 
-                                    // 这里应该查询 DNSLog 平台，但由于需要保存 token，简化处理
-                                    Platform.runLater(() -> {
-                                        appendLogWithScroll(logTextArea, "[INFO]探测完成！\n");
-                                        appendLogWithScroll(logTextArea, "[提示]请手动访问 DNSLog 平台查询 DNS 记录\n");
-                                        appendLogWithScroll(logTextArea, "[提示]如果看到 DNS 请求，说明目标存在该类\n");
-                                    });
+                                    // 如果已获取到 DNSLog token，则自动查询记录
+                                    if (finalDnslogInfo[2] != null && !finalDnslogInfo[2].isEmpty()) {
+                                        try {
+                                            String record = dnslogRecordCache.get();
+                                            if (record == null) {
+                                                record = DnslogConfig.getDnslogRecord(finalDnslogInfo);
+                                                dnslogRecordCache.set(record);
+                                            }
+                                            final String recordText = record;
+                                            Platform.runLater(() -> {
+                                                appendLogWithScroll(logTextArea, "[INFO]DNSLog 查询结果:\n" + recordText + "\n");
+                                                appendLogWithScroll(logTextArea, "[提示]请确认结果中是否包含 " + finalSimpleClassName + "-* 的 DNS 记录\n");
+                                            });
+                                        } catch (Exception queryException) {
+                                            Platform.runLater(() -> {
+                                                appendLogWithScroll(logTextArea, "[WARN]自动查询 DNSLog 失败: " + queryException.getMessage() + "\n");
+                                                appendLogWithScroll(logTextArea, "[提示]请手动访问 DNSLog 平台查询 DNS 记录\n");
+                                            });
+                                        }
+                                    } else {
+                                        Platform.runLater(() -> {
+                                            appendLogWithScroll(logTextArea, "[INFO]探测完成！\n");
+                                            appendLogWithScroll(logTextArea, "[提示]请手动访问 DNSLog 平台查询 DNS 记录\n");
+                                            appendLogWithScroll(logTextArea, "[提示]如果看到 DNS 请求，说明目标存在该类\n");
+                                        });
+                                    }
                                 }
                             } catch (Exception e) {
                                 final String errorMsg = e.getMessage();
@@ -486,6 +522,11 @@ public class URLDNSTab {
 
                 @Override
                 protected void failed() {
+                    detectButton.setDisable(false);
+                }
+
+                @Override
+                protected void cancelled() {
                     detectButton.setDisable(false);
                 }
             };

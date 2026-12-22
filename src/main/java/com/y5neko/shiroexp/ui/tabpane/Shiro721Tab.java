@@ -36,6 +36,7 @@ public class Shiro721Tab {
     private Label progressLabel;
     private Button startButton;
     private Button stopButton;
+    private TitledPane resultPane;
 
     private File selectedPayloadFile;
     private Shiro721AttackTask currentTask;
@@ -249,6 +250,7 @@ public class Shiro721Tab {
      */
     private TitledPane createResultPane() {
         TitledPane pane = new TitledPane();
+        this.resultPane = pane;
         pane.setText("攻击结果");
         pane.setCollapsible(true);
         pane.setExpanded(false);
@@ -296,6 +298,11 @@ public class Shiro721Tab {
             return;
         }
 
+        if (keyword.isEmpty()) {
+            appendLog("[ERROR] 请输入 Keyword", "ERROR");
+            return;
+        }
+
         if (cookie.isEmpty()) {
             appendLog("[ERROR] 请输入有效 rememberMe", "ERROR");
             return;
@@ -309,7 +316,7 @@ public class Shiro721Tab {
 
         // 禁用测试按钮，防止重复点击
         Button testButton = (Button) cookieTextField.getParent().getChildrenUnmodifiable().stream()
-                .filter(node -> node instanceof Button && ((Button) node).getText().equals("测试 Cookie"))
+                .filter(node -> node instanceof Button && ((Button) node).getText().equals("测试 rememberMe"))
                 .findFirst()
                 .orElse(null);
 
@@ -435,8 +442,9 @@ public class Shiro721Tab {
                 String result = currentTask.getValue();
                 if (result != null) {
                     resultTextArea.setText(result);
-                    TitledPane resultPane = (TitledPane) resultTextArea.getParent().getParent().getParent();
-                    resultPane.setExpanded(true);
+                    if (resultPane != null) {
+                        resultPane.setExpanded(true);
+                    }
                     appendLog("[SUCCESS] ========== 攻击成功 ===========", "SUCCESS");
                     appendLog("[INFO] 已生成的恶意 rememberMe，复制发包即可", "INFO");
                 }
@@ -663,8 +671,9 @@ public class Shiro721Tab {
             setInputsEnabled(true);
 
             // 展开结果面板
-            TitledPane resultPane = (TitledPane) resultTextArea.getParent().getParent().getParent();
-            resultPane.setExpanded(true);
+            if (resultPane != null) {
+                resultPane.setExpanded(true);
+            }
         });
     }
 

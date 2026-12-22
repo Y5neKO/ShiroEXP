@@ -63,7 +63,10 @@ public class HttpRequest {
         int count = 0;
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(httpRequestInfo.getRequestURL()).openConnection();
+            java.net.URL url = new URL(httpRequestInfo.getRequestURL());
+            java.net.Proxy proxy = com.y5neko.shiroexp.util.ProxyUtil.parse(
+                    com.y5neko.shiroexp.config.GlobalVariable.getGlobalProxy());
+            connection = (HttpURLConnection) (proxy != null ? url.openConnection(proxy) : url.openConnection());
             connection.setRequestMethod(httpRequestInfo.getRequestMethod());
 
             // 设置请求头
@@ -151,7 +154,10 @@ public class HttpRequest {
 
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(httpRequestInfo.getRequestURL()).openConnection();
+            java.net.URL url = new URL(httpRequestInfo.getRequestURL());
+            java.net.Proxy proxy = com.y5neko.shiroexp.util.ProxyUtil.parse(
+                    com.y5neko.shiroexp.config.GlobalVariable.getGlobalProxy());
+            connection = (HttpURLConnection) (proxy != null ? url.openConnection(proxy) : url.openConnection());
             connection.setRequestMethod(httpRequestInfo.getRequestMethod());
 
             // 设置请求头

@@ -14,7 +14,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.scenicview.ScenicView;
 
-import static com.y5neko.shiroexp.config.GlobalVariable.icon;
+import com.y5neko.shiroexp.config.GlobalVariable;
 
 public class UI extends Application {
     // 设置一个BorderPane作为根视图
@@ -72,7 +72,7 @@ public class UI extends Application {
         primaryStage.setTitle("ShiroEXP");
         primaryStage.setHeight(800);
         primaryStage.setWidth(1000);
-        primaryStage.getIcons().add(icon);
+        primaryStage.getIcons().add(GlobalVariable.getIcon());
         primaryStage.show();
 //        ScenicView.show(scene);
 

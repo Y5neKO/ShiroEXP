@@ -5,10 +5,11 @@ import com.y5neko.shiroexp.misc.Log;
 import com.y5neko.shiroexp.misc.Tools;
 import com.y5neko.shiroexp.object.ResponseOBJ;
 import com.y5neko.shiroexp.object.TargetOBJ;
+import com.y5neko.shiroexp.util.ProxyUtil;
 import okhttp3.*;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
+import java.util.concurrent.TimeUnit;
 import java.net.Proxy;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,8 +24,12 @@ public class HttpRequest {
      * @return 响应对象
      */
     public static ResponseOBJ httpRequest(TargetOBJ targetOBJ, RequestBody requestBody, Map<String, String> headers, String method) {
-        // 创建OkHttp客户端和requestBuilder
-        OkHttpClient client = new OkHttpClient();
+        // 创建OkHttp客户端和requestBuilder（设置超时，避免目标无响应时线程长期阻塞）
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build();
         Request.Builder requestBuilder;
         ResponseOBJ responseOBJ = new ResponseOBJ();
 
@@ -32,9 +37,9 @@ public class HttpRequest {
         Map<String, String> merged_headers = mergeHeaders(targetOBJ.getHeaders(), headers);
 
         // 判断请求方法，默认GET
-        if (method.equals("GET")) {
+        if (method == null || method.equalsIgnoreCase("GET")) {
             requestBuilder = new Request.Builder().url(targetOBJ.getUrl());
-        } else if (method.equals("POST")) {
+        } else if (method.equalsIgnoreCase("POST")) {
             // POST 请求时，如果 requestBody 为 null，使用空的 FormBody
             RequestBody actualBody = requestBody != null ? requestBody : new FormBody.Builder().build();
             requestBuilder = new Request.Builder().post(actualBody).url(targetOBJ.getUrl());
@@ -42,17 +47,13 @@ public class HttpRequest {
             requestBuilder = new Request.Builder().url(targetOBJ.getUrl());
         }
 
-        if (targetOBJ.getProxy()!= null){
-            // 开启代理（使用 targetOBJ 的代理）
-            String proxy_host = targetOBJ.getProxy().split(":")[0];
-            String proxy_port = targetOBJ.getProxy().split(":")[1];
-            client = client.newBuilder().proxy(new Proxy(Proxy.Type.SOCKS, new InetSocketAddress(proxy_host, Integer.parseInt(proxy_port)))).build();
-        } else if (GlobalVariable.getGlobalProxy() != null) {
-            // 使用全局代理
-            String globalProxy = GlobalVariable.getGlobalProxy();
-            String proxy_host = globalProxy.split(":")[0];
-            String proxy_port = globalProxy.split(":")[1];
-            client = client.newBuilder().proxy(new Proxy(Proxy.Type.SOCKS, new InetSocketAddress(proxy_host, Integer.parseInt(proxy_port)))).build();
+        // 代理优先级：目标代理 > 全局代理
+        String proxyStr = (targetOBJ.getProxy() != null && !targetOBJ.getProxy().trim().isEmpty())
+                ? targetOBJ.getProxy()
+                : GlobalVariable.getGlobalProxy();
+        Proxy proxy = ProxyUtil.parse(proxyStr);
+        if (proxy != null) {
+            client = client.newBuilder().proxy(proxy).build();
         }
 
         return getResponseOBJ(merged_headers, client, requestBuilder, responseOBJ);
@@ -67,15 +68,19 @@ public class HttpRequest {
      * @return 响应对象
      */
     public static ResponseOBJ httpRequest_simple(String url, RequestBody requestBody, Map<String, String> headers, String method) {
-        // 创建OkHttp客户端和requestBuilder
-        OkHttpClient client = new OkHttpClient();
+        // 创建OkHttp客户端和requestBuilder（设置超时，避免目标无响应时线程长期阻塞）
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build();
         Request.Builder requestBuilder;
         ResponseOBJ responseOBJ = new ResponseOBJ();
 
         // 判断请求方法，默认GET
-        if (method.equals("GET")) {
+        if (method == null || method.equalsIgnoreCase("GET")) {
             requestBuilder = new Request.Builder().url(url);
-        } else if (method.equals("POST")) {
+        } else if (method.equalsIgnoreCase("POST")) {
             // POST 请求时，如果 requestBody 为 null，使用空的 FormBody
             RequestBody actualBody = requestBody != null ? requestBody : new FormBody.Builder().build();
             requestBuilder = new Request.Builder().post(actualBody).url(url);
@@ -95,7 +100,9 @@ public class HttpRequest {
      * @return 处理后的响应对象
      */
     private static ResponseOBJ getResponseOBJ(Map<String, String> headers, OkHttpClient client, Request.Builder requestBuilder, ResponseOBJ responseOBJ) {
-        headers.forEach(requestBuilder::header);
+        if (headers != null) {
+            headers.forEach(requestBuilder::header);
+        }
         Request request = requestBuilder.build();
 
         try (Response response = client.newCall(request).execute()) {
@@ -106,7 +113,8 @@ public class HttpRequest {
                 return responseOBJ;
             }
         } catch (IOException e) {
-            System.out.println(Log.buffer_logging("EROR", e.getMessage()));
+            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            System.out.println(Log.buffer_logging("EROR", msg));
         }
         return null;
     }
@@ -135,7 +143,10 @@ public class HttpRequest {
      * @return 合并后的集合
      */
     public static Map<String, String> mergeHeaders(Map<String, String> originalHeaders, Map<String, String> newHeaders) {
-        Map<String, String> oldHeaders = new HashMap<>(originalHeaders);
+        Map<String, String> oldHeaders = originalHeaders == null ? new HashMap<>() : new HashMap<>(originalHeaders);
+        if (newHeaders == null) {
+            return oldHeaders;
+        }
         for (Map.Entry<String, String> entry : newHeaders.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue();

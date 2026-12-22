@@ -25,7 +25,7 @@ import java.awt.Desktop;
 import java.net.URI;
 import java.util.Optional;
 
-import static com.y5neko.shiroexp.config.GlobalVariable.icon;
+import com.y5neko.shiroexp.config.GlobalVariable;
 
 public class Header {
     private MenuBar menuBar;
@@ -49,7 +49,7 @@ public class Header {
         HBox toolBox = new HBox();
         toolBox.setSpacing(2);
         toolBox.setPadding(new Insets(3, 0, 2, 5));
-        Image imageIcon = icon;
+        Image imageIcon = GlobalVariable.getIcon();
         ImageView imageViewIcon = new ImageView(imageIcon);
         imageViewIcon.setFitHeight(23);
         imageViewIcon.setPreserveRatio(true);

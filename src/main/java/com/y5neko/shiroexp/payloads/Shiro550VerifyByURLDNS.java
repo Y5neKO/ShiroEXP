@@ -36,7 +36,10 @@ public class Shiro550VerifyByURLDNS {
         headers.put("Cookie", targetOBJ.getRememberMeFlag() + "=" + payload);
 
         // 发送payload
-        HttpRequest.httpRequest(targetOBJ, new FormBody.Builder().build(), headers, targetOBJ.getRequestType());
+        if (HttpRequest.httpRequest(targetOBJ, new FormBody.Builder().build(), headers, targetOBJ.getRequestType()) == null) {
+            System.out.println(Log.buffer_logging("EROR", "请求目标失败，请检查网络、目标地址或代理配置"));
+            return;
+        }
 
         // 延时5s进行查询，防止延时误报
         System.out.println(Log.buffer_logging("INFO", "正在验证，延时5秒防止漏报"));

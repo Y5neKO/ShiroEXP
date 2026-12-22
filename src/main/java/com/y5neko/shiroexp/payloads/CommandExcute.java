@@ -55,9 +55,16 @@ public class CommandExcute {
             RequestBody httpRequestBody = createRequestBody(targetOBJ.getContentType(), targetOBJ.getRequestBody());
 
             ResponseOBJ responseOBJ = HttpRequest.httpRequest(targetOBJ, httpRequestBody, headers, targetOBJ.getRequestType());
+            if (responseOBJ == null) {
+                return Tools.stripAnsiCodes(Log.buffer_logging("EROR", "请求失败，请检查网络、目标地址或代理配置"));
+            }
 
             // 解码响应（优先使用UTF-8）
-            byte[] responseBytes = Base64.getDecoder().decode(Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse())));
+            String extracted = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
+            if (extracted.isEmpty()) {
+                return Tools.stripAnsiCodes(Log.buffer_logging("NULL", "无回显"));
+            }
+            byte[] responseBytes = Base64.getDecoder().decode(extracted);
             String result = new String(responseBytes, "UTF-8");
 
             // 移除 ANSI 转义字符，用于 GUI 显示
@@ -92,9 +99,18 @@ public class CommandExcute {
             RequestBody httpRequestBody = createRequestBody(targetOBJ.getContentType(), targetOBJ.getRequestBody());
 
             ResponseOBJ responseOBJ = HttpRequest.httpRequest(targetOBJ, httpRequestBody, headers, targetOBJ.getRequestType());
+            if (responseOBJ == null) {
+                System.out.println(Log.buffer_logging("EROR", "请求失败，请检查网络、目标地址或代理配置"));
+                return;
+            }
 
             // 解码响应（优先使用UTF-8）
-            byte[] responseBytes = Base64.getDecoder().decode(Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse())));
+            String extracted = Tools.extractStrings(Tools.bytesToString(responseOBJ.getResponse()));
+            if (extracted.isEmpty()) {
+                System.out.println(Log.buffer_logging("NULL", "无回显"));
+                return;
+            }
+            byte[] responseBytes = Base64.getDecoder().decode(extracted);
             String result = new String(responseBytes, "UTF-8");
 
             // CLI 模式保留颜色

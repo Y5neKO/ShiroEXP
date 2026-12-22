@@ -72,7 +72,6 @@ public class AllList {
         "com.sun.org.apache.xalan.internal.xsltc.trax.TrAXFilter",         // TrAXFilter 利用类（CC3）
         "org.apache.commons.collections.functors.ChainedTransformer",
         "org.apache.commons.collections4.comparators.TransformingComparator",
-        "org.apache.commons.beanutils.BeanComparator",
         "com.mchange.v2.c3p0.impl.PoolBackedDataSourceBase",
         "com.mchange.v2.c3p0.test.AlwaysFailDataSource"
     };
@@ -136,23 +135,21 @@ public class AllList {
      * @return 包含所有预置类和自定义类的ObservableList
      */
     public static ObservableList<String> getAllUrlDnsClasses() {
-        ObservableList<String> allClasses = FXCollections.observableArrayList();
+        // 使用 LinkedHashSet 去重并保持预置顺序，避免重复类名导致探测后缀错乱
+        java.util.Set<String> allClasses = new java.util.LinkedHashSet<>(Arrays.asList(urlDnsClasses));
 
-        // 1. 添加预置类
-        allClasses.addAll(Arrays.asList(urlDnsClasses));
-
-        // 2. 重新加载配置文件以获取最新的自定义类
+        // 重新加载配置文件以获取最新的自定义类
         ConfigManager.loadConfig();
 
-        // 3. 添加用户自定义类（自动去重）
+        // 添加用户自定义类（自动去重）
         String[] customClasses = ConfigManager.getCustomClasses();
         for (String customClass : customClasses) {
-            if (!allClasses.contains(customClass)) {
-                allClasses.add(customClass);
+            if (customClass != null && !customClass.trim().isEmpty()) {
+                allClasses.add(customClass.trim());
             }
         }
 
-        return allClasses;
+        return FXCollections.observableArrayList(allClasses);
     }
 
     /**

@@ -103,7 +103,7 @@ public class Tools {
      * @return 字符串
      */
     public static String bytesToString(byte[] bytes){
-        return new String(bytes);
+        return bytes == null ? "" : new String(bytes);
     }
 
     /**
@@ -126,9 +126,8 @@ public class Tools {
         if (str == null) {
             return null;
         }
-        // 匹配格式：[[36m, [0m, [31m 等
-        // 模式：[ + 数字/分号 + 字母
-        return str.replaceAll("\\[[0-9;]+[a-zA-Z]", "");
+        // 匹配 ANSI 转义序列，如 ESC[36m、ESC[0m、ESC[31m
+        return str.replaceAll("\u001b\\[[0-9;]*[a-zA-Z]", "");
     }
 
     /**
@@ -300,6 +299,9 @@ public class Tools {
      */
     public static String extractStrings(String input) {
         List<String> results = new ArrayList<>();
+        if (input == null) {
+            return "";
+        }
         // 定义正则表达式模式
         String regex = "\\$\\$\\$(.*?)\\$\\$\\$";
         Pattern pattern = Pattern.compile(regex);
@@ -310,7 +312,7 @@ public class Tools {
             results.add(matcher.group(1));
         }
 
-        return results.get(0);
+        return results.isEmpty() ? "" : results.get(0);
     }
 
     /**
@@ -320,8 +322,11 @@ public class Tools {
      * @return 标识
      */
     public static boolean containsString(String[] array, String target) {
+        if (array == null || target == null) {
+            return false;
+        }
         for (String str : array) {
-            if (str.equals(target)) {
+            if (target.equals(str)) {
                 return true;
             }
         }

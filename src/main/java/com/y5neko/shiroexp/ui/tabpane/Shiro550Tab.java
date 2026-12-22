@@ -17,6 +17,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class Shiro550Tab {
     // 需要进行后续操作的全局组件
@@ -29,7 +30,7 @@ public class Shiro550Tab {
     private TextField requestBodyTextField;
 
     // 停止爆破标志和当前Task
-    private volatile boolean stopBruteForce = false;
+    private final AtomicBoolean stopBruteForce = new AtomicBoolean(false);
     private javafx.concurrent.Task<Void> currentBruteTask = null;
 
     /**
@@ -184,7 +185,7 @@ public class Shiro550Tab {
             // 判断当前是检测还是停止
             if ("停止检测".equals(checkRememberMeButton.getText())) {
                 // 执行停止操作
-                stopBruteForce = true;
+                stopBruteForce.set(true);
                 if (currentBruteTask != null) {
                     currentBruteTask.cancel();
                 }
@@ -204,7 +205,7 @@ public class Shiro550Tab {
 
             // 切换按钮到停止状态
             checkRememberMeButton.setText("停止检测");
-            stopBruteForce = false;
+            stopBruteForce.set(false);
 
             // 传递需要后续操作的组件到POJO类
             final GlobalComponents globalComponents = new GlobalComponents(
@@ -213,22 +214,29 @@ public class Shiro550Tab {
                     checkRememberMeButton, cookieTextField, contentTypeComboBox, requestBodyTextField, stopBruteForce
             );
 
+            // 在 FX 线程提前构建目标对象与加密模式，避免后台线程读取 JavaFX 控件
+            TargetOBJ bruteTargetOBJ = new TargetOBJ(targetUrlTextField.getText().trim());
+            bruteTargetOBJ.setRememberMeFlag(rememberMeKeywordTextField.getText().trim());
+            bruteTargetOBJ.setRequestType(requestTypeComboBox.getValue());
+            applyAdvancedConfig(bruteTargetOBJ, cookieTextField);
+            if (requestBodyTextField != null && !requestBodyTextField.getText().trim().isEmpty()) {
+                bruteTargetOBJ.setRequestBody(requestBodyTextField.getText().trim());
+            }
+            if (contentTypeComboBox != null && contentTypeComboBox.getValue() != null) {
+                bruteTargetOBJ.setContentType(contentTypeComboBox.getValue());
+            }
+            final TargetOBJ finalBruteTargetOBJ = bruteTargetOBJ;
+            final String selectedCryptType = cryptTypeComboBox.getValue();
+
             // 添加到线程池中执行，防止阻塞UI线程
             currentBruteTask = new Task<Void>() {
                 @Override
                 protected Void call() {
                     try {
-                        TargetOBJ targetOBJ = new TargetOBJ(targetUrlTextField.getText());
-                        targetOBJ.setRememberMeFlag(rememberMeValueTextField.getText());
+                        TargetOBJ targetOBJ = finalBruteTargetOBJ;
 
-                        // 应用高级配置（Cookie）
-                        applyAdvancedConfig(targetOBJ, cookieTextField);
-
-                        // 获取加密方式选择
-                        String selectedCryptType = cryptTypeComboBox.getValue();
-
-                        // 调用爆破方法，传递加密模式参数
-                        BruteKey.bruteKey(targetOBJ, globalComponents, selectedCryptType);
+                        // 调用爆破方法，传递自定义 rememberMe 字段名和加密模式参数
+                        BruteKey.bruteKey(targetOBJ, targetOBJ.getRememberMeFlag(), globalComponents, selectedCryptType);
                     } catch (Exception e) {
                         final String errorMsg = e.getMessage();
                         javafx.application.Platform.runLater(() -> {
@@ -303,28 +311,27 @@ public class Shiro550Tab {
             checkGadgetsButton.setDisable(true);
             appendLogWithScroll(logTextArea, "[INFO]正在检测回显链...\n");
 
+            // 在 FX 线程提前构建目标对象，避免后台线程读取 JavaFX 控件
+            TargetOBJ gadgetsTargetOBJ = new TargetOBJ(targetUrlTextField.getText().trim());
+            gadgetsTargetOBJ.setKey(rememberMeValueTextField.getText().trim());
+            gadgetsTargetOBJ.setRememberMeFlag(rememberMeKeywordTextField.getText().trim());
+            applyAdvancedConfig(gadgetsTargetOBJ, cookieTextField);
+            gadgetsTargetOBJ.setRequestType(requestTypeComboBox.getValue());
+            gadgetsTargetOBJ.setCryptType(cryptTypeComboBox.getValue());
+            if (contentTypeComboBox != null && contentTypeComboBox.getValue() != null) {
+                gadgetsTargetOBJ.setContentType(contentTypeComboBox.getValue());
+            }
+            if (requestBodyTextField != null && !requestBodyTextField.getText().trim().isEmpty()) {
+                gadgetsTargetOBJ.setRequestBody(requestBodyTextField.getText().trim());
+            }
+            final TargetOBJ finalGadgetsTargetOBJ = gadgetsTargetOBJ;
+
             // 异步执行检测任务
             Task<Void> task = new Task<Void>() {
                 @Override
                 protected Void call() {
                     try {
-                        // 创建目标对象
-                        TargetOBJ targetOBJ = new TargetOBJ(targetUrlTextField.getText());
-                        targetOBJ.setKey(rememberMeValueTextField.getText());
-                        targetOBJ.setRememberMeFlag(rememberMeKeywordTextField.getText());
-
-                        // 应用高级配置（Cookie）
-                        applyAdvancedConfig(targetOBJ, cookieTextField);
-
-                        // 设置请求方式、Content-Type、请求体和加密方式
-                        targetOBJ.setRequestType(requestTypeComboBox.getValue());
-                        targetOBJ.setCryptType(cryptTypeComboBox.getValue());
-                        if (contentTypeComboBox != null && contentTypeComboBox.getValue() != null) {
-                            targetOBJ.setContentType(contentTypeComboBox.getValue());
-                        }
-                        if (requestBodyTextField != null && !requestBodyTextField.getText().trim().isEmpty()) {
-                            targetOBJ.setRequestBody(requestBodyTextField.getText().trim());
-                        }
+                        TargetOBJ targetOBJ = finalGadgetsTargetOBJ;
 
                         // 执行回显链检测（带进度回调）
                         final TextArea logRef = logTextArea;
@@ -486,13 +493,13 @@ public class Shiro550Tab {
         public TextField cookieField;
         public ComboBox<String> contentTypeField;
         public TextField requestBodyField;
-        public volatile boolean stopFlag;
+        public AtomicBoolean stopFlag;
 
         public GlobalComponents(TextField rememberMeField, ComboBox<String> exploitChainComboBox,
                                 ComboBox<String> echoGadgetsComboBox, TextArea logArea,
                                 ComboBox<String> cryptTypeComboBox, ComboBox<String> requestTypeComboBox,
                                 Button checkRememberMeButton, TextField cookieField,
-                                ComboBox<String> contentTypeField, TextField requestBodyField, boolean stopFlag) {
+                                ComboBox<String> contentTypeField, TextField requestBodyField, AtomicBoolean stopFlag) {
             this.rememberMeField = rememberMeField;
             this.exploitChainComboBox = exploitChainComboBox;
             this.echoGadgetsComboBox = echoGadgetsComboBox;

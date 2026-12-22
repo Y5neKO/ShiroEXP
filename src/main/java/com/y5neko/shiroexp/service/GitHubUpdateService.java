@@ -3,12 +3,12 @@ package com.y5neko.shiroexp.service;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.y5neko.shiroexp.config.GlobalVariable;
+import com.y5neko.shiroexp.util.ProxyUtil;
 import okhttp3.Headers;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.util.concurrent.TimeUnit;
 
@@ -54,15 +54,9 @@ public class GitHubUpdateService {
                 .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS);
 
         // 应用全局代理配置
-        String globalProxy = GlobalVariable.getGlobalProxy();
-        if (globalProxy != null && !globalProxy.isEmpty()) {
-            String[] parts = globalProxy.split(":");
-            if (parts.length == 2) {
-                String host = parts[0];
-                int port = Integer.parseInt(parts[1]);
-                Proxy proxy = new Proxy(Proxy.Type.SOCKS, new InetSocketAddress(host, port));
-                builder.proxy(proxy);
-            }
+        Proxy proxy = ProxyUtil.parse(GlobalVariable.getGlobalProxy());
+        if (proxy != null) {
+            builder.proxy(proxy);
         }
 
         return builder.build();

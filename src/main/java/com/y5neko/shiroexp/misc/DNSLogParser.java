@@ -230,7 +230,7 @@ public class DNSLogParser {
      */
     private static String findFullClassName(String baseClassName, int index) {
         // 获取所有类（预置+自定义）
-        List<String> allClasses = new ArrayList<>();
+        java.util.Set<String> allClasses = new java.util.LinkedHashSet<>();
         for (String cls : AllList.urlDnsClasses) {
             allClasses.add(cls);
         }

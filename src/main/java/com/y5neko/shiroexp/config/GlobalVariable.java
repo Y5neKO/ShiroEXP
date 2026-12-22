@@ -3,7 +3,17 @@ package com.y5neko.shiroexp.config;
 import javafx.scene.image.Image;
 
 public class GlobalVariable {
-    public static Image icon = new Image("img/icon.png");
+    private static Image icon;
+
+    /**
+     * 延迟加载图标（避免在非 JavaFX 线程/未初始化 Toolkit 时触发 JavaFX 图形系统初始化）
+     */
+    public static Image getIcon() {
+        if (icon == null) {
+            icon = new Image("img/icon.png");
+        }
+        return icon;
+    }
 
     // 全局代理配置
     private static String globalProxy = null;
